@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POST review graph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a summary strip, three lenses over one graph, and a detail panel beside it. */
+:root {
+  --bg: #f1f2f6;
+  --surface: #ffffff;
+  --ink: #171a26;
+  --muted: #5b6276;
+  --line: #d3d7e2;
+  --accent: #6a3bd1;
+  --proved: #14776a;
+  --enforced: #2a62c2;
+  --measured: #a96c05;
+  --assumed: #c1354a;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11131b;
+    --surface: #1a1d29;
+    --ink: #e7e9f1;
+    --muted: #979eb2;
+    --line: #313649;
+    --accent: #ab8fff;
+    --proved: #45c0aa;
+    --enforced: #73a3f6;
+    --measured: #e2aa46;
+    --assumed: #f17383;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11131b;
+  --surface: #1a1d29;
+  --ink: #e7e9f1;
+  --muted: #979eb2;
+  --line: #313649;
+  --accent: #ab8fff;
+  --proved: #45c0aa;
+  --enforced: #73a3f6;
+  --measured: #e2aa46;
+  --assumed: #f17383;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.page { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
+
+header h1 { font-size: 22px; font-weight: 600; margin: 0; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+
+.mono { font-family: var(--font-mono); font-size: 12px; }
+
+.summary { display: flex; flex-wrap: wrap; gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; flex: 1 1 200px; min-width: 0; }
+.tile .k { color: var(--muted); font-size: 12.5px; }
+.tile .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile.wide { flex: 2 1 340px; }
+.bar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; margin: 8px 0 6px; gap: 2px; }
+.bar span { display: block; }
+.barkey { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button {
+  font: inherit; font-weight: 500; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 14px; cursor: pointer; text-align: left;
+}
+.tabs button small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.tabs button[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.lens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 34px; font-size: 13px; color: var(--muted); }
+.chip {
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer;
+}
+.chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+
+.pill {
+  display: inline-block; font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+  border-radius: 4px; padding: 1px 7px; border: 1px solid currentColor; white-space: nowrap;
+}
+.g-proved { color: var(--proved); }
+.g-enforced { color: var(--enforced); }
+.g-measured { color: var(--measured); }
+.g-assumed { color: var(--assumed); }
+.pill { background: color-mix(in srgb, currentColor 10%, var(--surface)); }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 940px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.graph { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; margin: 0; }
+.graph svg { display: block; width: 100%; min-width: 700px; height: auto; }
+.graph figcaption { border-top: 1px solid var(--line); padding: 10px 14px; color: var(--muted); font-size: 13px; }
+
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge.hot { stroke: var(--accent); stroke-width: 2; }
+.edge.new { stroke-dasharray: 5 4; }
+.edge.dim { opacity: .35; }
+.mk path { fill: var(--line); }
+.mk-hot path { fill: var(--accent); }
+
+.node { cursor: pointer; }
+.node rect.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.node .stripe { stroke: none; }
+.node text { fill: var(--ink); font-family: var(--font-body); font-size: 13px; }
+.node text.name { font-weight: 600; }
+.node text.sub { fill: var(--muted); font-family: var(--font-mono); font-size: 10.5px; }
+.node text.letter { font-size: 10.5px; font-weight: 600; text-anchor: middle; }
+.node.dim { opacity: .32; }
+.node.sel rect.box { stroke: var(--ink); stroke-width: 2.2; }
+.node.own rect.box { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.node.inh rect.box { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.node.ask rect.box { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.node.ask text.sub { fill: var(--accent); }
+.node.redo rect.box { stroke: var(--measured); stroke-width: 2; fill: color-mix(in srgb, var(--measured) 12%, var(--surface)); }
+.node.redo text.sub { fill: var(--measured); }
+
+.panel { display: flex; flex-direction: column; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.card h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.card h3 { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 16px 0 6px; text-transform: none; }
+.card p { margin: 6px 0 0; }
+.note { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; margin-top: 10px; font-size: 13.5px; }
+.rows { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 10px; font-size: 13.5px; }
+.rows dt { color: var(--muted); }
+.rows dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.tag.inh { border-style: dashed; color: var(--muted); }
+ul.claims, ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ul.claims li { display: grid; grid-template-columns: 82px 1fr; gap: 8px; font-size: 13.5px; }
+ul.claims .why { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+ul.plain li { font-size: 13.5px; }
+ul.plain button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.quiet { color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>POST review graph</h1>
+    <p>Example program: a checkout flow, proposed version 2. Every contract, hash and number here is invented for this mock.</p>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Summary"></section>
+
+  <div class="tabs" role="tablist" aria-label="Lens">
+    <button role="tab" id="tab-trust" data-mode="trust">Trust<small>Where is trust thin?</small></button>
+    <button role="tab" id="tab-effects" data-mode="effects">Effects<small>What can reach the outside?</small></button>
+    <button role="tab" id="tab-changes" data-mode="changes">Changes<small>What am I asked to approve?</small></button>
+  </div>
+
+  <div class="lens" id="lens"></div>
+
+  <div class="main">
+    <figure class="graph">
+      <svg id="svg" viewBox="0 0 840 524" role="img" aria-label="Thirteen contracts. Place order relies on nine contracts, and three of those rely on a further three."></svg>
+      <figcaption id="caption"></figcaption>
+    </figure>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<script>
+const RANK = { proved: 3, enforced: 2, measured: 1, assumed: 0 };
+const GRADES = ["proved", "enforced", "measured", "assumed"];
+const LETTER = { proved: "P", enforced: "E", measured: "M", assumed: "A" };
+const EFFECTS = ["payments network", "email network", "analytics network", "database write", "config read"];
+const W = 180, H = 44;
+
+const N = {
+  checkout: { label: "Place order", hash: "a91c", x: 20, y: 240,
+    takes: "Cart bytes, PaymentToken, Address", gives: ["Receipt", "Declined", "OutOfStock", "Timeout"],
+    touches: [], deps: ["parse", "total", "tax", "fraud", "reserve", "charge", "log", "receipt", "email"],
+    claims: [
+      { t: "amount charged = total + tax", g: "proved", deps: [["total", 0], ["tax", 0], ["charge", 1]] },
+      { t: "the tax charged is what the law requires", g: "proved", deps: [["tax", 1]] },
+      { t: "the customer is charged at most once", g: "proved", deps: [["charge", 0]] },
+      { t: "stock never goes below zero", g: "proved", deps: [["reserve", 0]] },
+      { t: "the order is logged before the card is charged", g: "enforced", deps: [["log", 0]] },
+      { t: "orders the fraud model flags are declined", g: "proved", deps: [["fraud", 0]] },
+      { t: "responds within 800 ms, 99% of the time", g: "measured", ev: "2.1M runs, production hardware", deps: [] }
+    ],
+    change: { kind: "affected", text: "No change of its own. It now inherits the analytics network through Receipt." } },
+  parse: { label: "Read cart", hash: "3e07", x: 320, y: 16,
+    takes: "Bytes", gives: ["Cart", "Malformed"], touches: [], deps: [],
+    claims: [
+      { t: "accepts only well-formed carts", g: "proved", deps: [] },
+      { t: "never reads past the end of the input", g: "proved", deps: [] }
+    ] },
+  total: { label: "Cart total", hash: "7f3a", x: 320, y: 72,
+    takes: "Cart", gives: ["Money"], touches: [], deps: ["round"],
+    claims: [
+      { t: "total = sum of price × quantity", g: "proved", deps: [["round", 0]] },
+      { t: "cannot overflow", g: "proved", deps: [] }
+    ],
+    change: { kind: "witness", text: "New witness. Every claim is proved, so nothing needs review." } },
+  tax: { label: "Sales tax", hash: "c2d4", x: 320, y: 128,
+    takes: "Money, Region", gives: ["Money", "UnknownRegion"], touches: [], deps: ["rates", "round"],
+    claims: [
+      { t: "tax = table rate × subtotal, rounded half-even", g: "proved", deps: [["round", 0]] },
+      { t: "tax is what the law requires", g: "proved", deps: [["rates", 0]] }
+    ] },
+  fraud: { label: "Fraud score", hash: "e83f", x: 320, y: 184,
+    takes: "Order features", gives: ["Score"], touches: [], deps: [], learned: true,
+    claims: [
+      { t: "score is between 0 and 1", g: "enforced", deps: [] },
+      { t: "flags at least 97% of known fraud in the Q3 2026 sample", g: "measured", ev: "evidence void: it belonged to the old weights", void: true, deps: [] },
+      { t: "wrongly flags at most 0.5% of good orders in the same sample", g: "measured", ev: "evidence void: it belonged to the old weights", void: true, deps: [] }
+    ],
+    change: { kind: "void", text: "New weights. The measured evidence belonged to the old weights and is void until the claims are measured again. Until then they count as assumed." } },
+  reserve: { label: "Reserve stock", hash: "94a1", x: 320, y: 240,
+    takes: "Cart", gives: ["Reserved", "OutOfStock"], touches: ["database write"], deps: [],
+    claims: [
+      { t: "stock never goes below zero", g: "proved", deps: [] },
+      { t: "all items are reserved, or none are", g: "enforced", deps: [] }
+    ] },
+  charge: { label: "Charge card", hash: "6b2f", x: 320, y: 296,
+    takes: "Money, PaymentToken, Key", gives: ["Charged", "Declined", "Timeout"], touches: ["payments network"], deps: [],
+    claims: [
+      { t: "the same key never charges twice", g: "assumed", ev: "the payment provider's promise", deps: [] },
+      { t: "amount sent = amount asked", g: "proved", deps: [] },
+      { t: "answers within 5 s", g: "measured", ev: "400,000 test calls, provider sandbox", was: "enforced", deps: [] }
+    ],
+    change: { kind: "contract", text: "“Answers within 5 s or fails with Timeout” was enforced. It is now only measured." } },
+  log: { label: "Order log", hash: "28c5", x: 320, y: 352,
+    takes: "Order", gives: ["Logged"], touches: ["database write"], deps: [],
+    claims: [ { t: "entries are never changed or removed", g: "enforced", deps: [] } ] },
+  receipt: { label: "Receipt", hash: "f1a6", x: 320, y: 408,
+    takes: "Order, Charged", gives: ["Document"], touches: [], deps: ["track"],
+    claims: [ { t: "total shown = amount charged", g: "proved", deps: [] } ],
+    change: { kind: "contract", text: "Now relies on Record event, so producing a receipt can reach the analytics network." } },
+  email: { label: "Send receipt", hash: "4470", x: 320, y: 464,
+    takes: "Document, Address", gives: ["Sent", "Refused"], touches: ["email network"], deps: [],
+    claims: [
+      { t: "sends only to the address on the order", g: "proved", deps: [] },
+      { t: "the message arrives", g: "assumed", ev: "no evidence", deps: [] }
+    ] },
+  round: { label: "Round money", hash: "0d6e", x: 640, y: 72,
+    takes: "Decimal", gives: ["Money"], touches: [], deps: [],
+    claims: [
+      { t: "rounds half-even to the minor unit", g: "proved", deps: [] },
+      { t: "result differs from input by less than one minor unit", g: "proved", deps: [] }
+    ] },
+  rates: { label: "Tax rate table", hash: "51b8", x: 640, y: 156,
+    takes: "Region", gives: ["Rate", "UnknownRegion"], touches: ["config read"], deps: [],
+    claims: [
+      { t: "rates match current law in each region", g: "assumed", ev: "no evidence", deps: [] },
+      { t: "every rate is between 0 and 30%", g: "enforced", deps: [] }
+    ] },
+  track: { label: "Record event", hash: "b7e9", x: 640, y: 408,
+    takes: "Event", gives: ["Unit"], touches: ["analytics network"], deps: [],
+    claims: [ { t: "sends no card data", g: "assumed", ev: "no evidence", deps: [] } ],
+    change: { kind: "added", text: "New contract. It touches the analytics network, and its only claim, “sends no card data”, is assumed." } }
+};
+const IDS = Object.keys(N);
+const NEW_EDGES = { "receipt>track": true };
+const BADGE = { contract: "needs approval", added: "new · needs approval", witness: "new witness · no review", void: "measure again", affected: "affected" };
+
+/* ---- derived facts ---- */
+const effMemo = {};
+function eff(id, i) {
+  const key = id + ":" + i;
+  if (effMemo[key]) return effMemo[key];
+  const c = N[id].claims[i];
+  let g = c.void ? "assumed" : c.g;
+  let reason = null;
+  for (const d of c.deps) {
+    const e = eff(d[0], d[1]);
+    if (RANK[e.g] < RANK[g]) { g = e.g; reason = e.reason || { id: d[0], i: d[1] }; }
+  }
+  return (effMemo[key] = { g, reason });
+}
+function closure(id, i, out) {
+  const c = N[id].claims[i];
+  if (c.void || c.g === "assumed") out[id + ":" + i] = { id, i };
+  for (const d of c.deps) closure(d[0], d[1], out);
+  return out;
+}
+function nodeClosure(id) {
+  const out = {};
+  N[id].claims.forEach((_, i) => closure(id, i, out));
+  return Object.values(out);
+}
+function weakest(id) {
+  let g = "proved";
+  N[id].claims.forEach((_, i) => { const e = eff(id, i).g; if (RANK[e] < RANK[g]) g = e; });
+  return g;
+}
+const fxMemo = {};
+function allEffects(id) {
+  if (fxMemo[id]) return fxMemo[id];
+  const s = new Set(N[id].touches);
+  for (const d of N[id].deps) for (const e of allEffects(d)) s.add(e);
+  return (fxMemo[id] = s);
+}
+
+/* ---- state ---- */
+const state = { mode: "trust", sel: "checkout", effect: "analytics network" };
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const pill = (g, text) => `<span class="pill g-${g}">${text || g}</span>`;
+
+function renderSummary() {
+  const counts = { proved: 0, enforced: 0, measured: 0, assumed: 0 };
+  let claims = 0;
+  IDS.forEach(id => N[id].claims.forEach((_, i) => { counts[eff(id, i).g]++; claims++; }));
+  const asks = IDS.filter(id => N[id].change && (N[id].change.kind === "contract" || N[id].change.kind === "added")).length;
+  const trusting = nodeClosure("checkout").length;
+  document.getElementById("summary").innerHTML = `
+    <div class="tile wide">
+      <div class="k">${claims} claims across ${IDS.length} contracts, by the grade they really hold</div>
+      <div class="bar">${GRADES.map(g => `<span style="flex:${counts[g]};background:var(--${g})"></span>`).join("")}</div>
+      <div class="barkey">${GRADES.map(g => `<span><b class="g-${g}">${counts[g]}</b> ${g}</span>`).join("")}</div>
+    </div>
+    <div class="tile"><div class="v">${trusting}</div><div class="k">things Place order takes on trust</div></div>
+    <div class="tile"><div class="v">${asks}</div><div class="k">changes that need your approval</div></div>`;
+}
+
+function renderLens() {
+  const el = document.getElementById("lens");
+  const cap = document.getElementById("caption");
+  if (state.mode === "trust") {
+    el.innerHTML = GRADES.map(g => pill(g, LETTER[g] + " · " + g)).join("") +
+      `<span>Each node shows its weakest claim. Dots show every claim.</span>`;
+    cap.textContent = "An arrow means “relies on”. A claim is only as strong as the weakest claim beneath it, so one assumption on the right can weaken a node on the left.";
+  } else if (state.mode === "effects") {
+    el.innerHTML = `<span>Show every path to</span>` + EFFECTS.map(e =>
+      `<button class="chip" data-effect="${e}" aria-pressed="${state.effect === e}">${e}</button>`).join("");
+    cap.textContent = "Solid outline: the contract touches this itself. Dashed outline: it can reach it through something it relies on. Anything not outlined cannot touch it at all.";
+  } else {
+    el.innerHTML = `<span>Version 1 compared with proposed version 2. Faded contracts did not change.</span>`;
+    cap.textContent = "Only contract changes ask for approval: a new contract, a new effect, a weaker grade. A new witness under an unchanged, fully proved contract asks for nothing.";
+  }
+}
+
+function nodeClass(id) {
+  const n = N[id];
+  const cls = ["node"];
+  if (state.sel === id) cls.push("sel");
+  if (state.mode === "effects") {
+    if (n.touches.includes(state.effect)) cls.push("own");
+    else if (allEffects(id).has(state.effect)) cls.push("inh");
+    else cls.push("dim");
+  }
+  if (state.mode === "changes") {
+    if (!n.change) cls.push("dim");
+    else if (n.change.kind === "contract" || n.change.kind === "added") cls.push("ask");
+    else if (n.change.kind === "void") cls.push("redo");
+  }
+  return cls.join(" ");
+}
+
+function renderGraph() {
+  let s = `<defs>
+    <marker id="mk" class="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+    <marker id="mk-hot" class="mk-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+  </defs>`;
+  for (const a of IDS) for (const b of N[a].deps) {
+    const A = N[a], B = N[b];
+    const x1 = A.x + W, y1 = A.y + H / 2, x2 = B.x - 3, y2 = B.y + H / 2, mx = (x1 + x2) / 2;
+    let hot = false, dim = false;
+    if (state.mode === "effects") { hot = allEffects(b).has(state.effect); dim = !hot; }
+    if (state.mode === "changes") { hot = !!NEW_EDGES[a + ">" + b]; dim = !hot; }
+    const cls = "edge" + (hot ? " hot" : "") + (dim ? " dim" : "") + (NEW_EDGES[a + ">" + b] && state.mode === "changes" ? " new" : "");
+    s += `<path class="${cls}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" marker-end="url(#${hot ? "mk-hot" : "mk"})"/>`;
+  }
+  for (const id of IDS) {
+    const n = N[id], wk = weakest(id);
+    let sub = "#" + n.hash + (n.learned ? " · learned" : "") + (n.touches.length ? " · " + n.touches.join(", ") : "");
+    if (state.mode === "changes" && n.change) sub = BADGE[n.change.kind];
+    let extra = "";
+    if (state.mode === "trust") {
+      extra += `<rect class="stripe" x="${n.x}" y="${n.y}" width="5" height="${H}" fill="var(--${wk})"/>`;
+      extra += `<rect x="${n.x + W - 26}" y="${n.y + 6}" width="18" height="15" rx="3" fill="none" stroke="var(--${wk})"/>`;
+      extra += `<text class="letter" x="${n.x + W - 17}" y="${n.y + 17.5}" style="fill:var(--${wk})">${LETTER[wk]}</text>`;
+      n.claims.forEach((_, i) => {
+        extra += `<circle cx="${n.x + W - 12 - i * 9}" cy="${n.y + 33}" r="3" fill="var(--${eff(id, i).g})"/>`;
+      });
+    }
+    const fill = state.mode === "trust" ? ` style="fill:color-mix(in srgb, var(--${wk}) 9%, var(--surface))"` : "";
+    s += `<g class="${nodeClass(id)}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(n.label)}">
+      <rect class="box" x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="4"${fill}/>
+      ${extra}
+      <text class="name" x="${n.x + 14}" y="${n.y + 19}">${esc(n.label)}</text>
+      <text class="sub" x="${n.x + 14}" y="${n.y + 34}">${esc(sub)}</text>
+    </g>`;
+  }
+  document.getElementById("svg").innerHTML = s;
+}
+
+function renderPanel() {
+  const id = state.sel, n = N[id];
+  let html = "";
+  if (state.mode === "changes") {
+    const ask = IDS.filter(k => N[k].change && (N[k].change.kind === "contract" || N[k].change.kind === "added"));
+    const rest = IDS.filter(k => N[k].change && !ask.includes(k));
+    html += `<div class="card"><h2>What you are asked to approve</h2>
+      <ul class="plain" style="margin-top:10px">${ask.map(k => `<li><button data-go="${k}">${esc(N[k].label)}</button><div class="quiet">${esc(N[k].change.text)}</div></li>`).join("")}</ul>
+      <h3>Changed, but nothing to approve</h3>
+      <ul class="plain">${rest.map(k => `<li><button data-go="${k}">${esc(N[k].label)}</button><div class="quiet">${esc(N[k].change.text)}</div></li>`).join("")}</ul>
+    </div>`;
+  }
+  const own = n.touches, inh = [...allEffects(id)].filter(e => !own.includes(e));
+  const trust = nodeClosure(id);
+  html += `<div class="card">
+    <h2>${esc(n.label)}</h2>
+    <div class="mono quiet">contract #${n.hash}${n.learned ? " · witness is learned weights" : ""}</div>
+    ${state.mode === "changes" && n.change ? `<div class="note">${esc(n.change.text)}</div>` : ""}
+    <dl class="rows">
+      <dt>takes</dt><dd>${esc(n.takes)}</dd>
+      <dt>gives</dt><dd><div class="tags">${n.gives.map(g => `<span class="tag">${esc(g)}</span>`).join("")}</div></dd>
+      <dt>touches</dt><dd><div class="tags">${
+        own.map(e => `<span class="tag">${esc(e)}</span>`).join("") +
+        inh.map(e => `<span class="tag inh">${esc(e)}</span>`).join("") || `<span class="quiet">nothing</span>`
+      }</div>${inh.length ? `<div class="quiet" style="font-size:12.5px;margin-top:4px">Dashed: reached through something it relies on.</div>` : ""}</dd>
+    </dl>
+    <h3>Claims</h3>
+    <ul class="claims">${n.claims.map((c, i) => {
+      const e = eff(id, i);
+      let why = "";
+      if (c.was) why += `<div class="why">Was ${c.was} in version 1.</div>`;
+      if (c.ev) why += `<div class="why">${esc(c.ev[0].toUpperCase() + c.ev.slice(1))}.</div>`;
+      if (e.reason) {
+        const r = N[e.reason.id];
+        why += `<div class="why">Counts as <b class="g-${e.g}">${e.g}</b>: it relies on ${esc(r.label)}, “${esc(r.claims[e.reason.i].t)}”.</div>`;
+      } else if (c.void) {
+        why += `<div class="why">Counts as <b class="g-assumed">assumed</b> until measured again.</div>`;
+      }
+      return `<li><div>${pill(c.g)}</div><div>${esc(c.t)}${why}</div></li>`;
+    }).join("")}</ul>
+    <h3>What you are trusting when you trust this</h3>
+    ${trust.length ? `<ul class="plain">${trust.map(t => `<li><button data-go="${t.id}">${esc(N[t.id].label)}</button>: ${esc(N[t.id].claims[t.i].t)}</li>`).join("")}</ul>`
+      : `<div class="quiet">Nothing. No claim here rests on an assumption.</div>`}
+  </div>`;
+  document.getElementById("panel").innerHTML = html;
+}
+
+function render() {
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.mode === state.mode));
+  renderLens(); renderGraph(); renderPanel();
+}
+
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.mode = b.dataset.mode;
+  if (state.mode === "changes" && !N[state.sel].change) state.sel = "track";
+  render();
+});
+document.getElementById("lens").addEventListener("click", e => {
+  const b = e.target.closest("[data-effect]"); if (!b) return;
+  state.effect = b.dataset.effect; render();
+});
+function pick(id) { state.sel = id; render(); }
+const svg = document.getElementById("svg");
+svg.addEventListener("click", e => { const g = e.target.closest(".node"); if (g) pick(g.dataset.id); });
+svg.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const g = e.target.closest(".node"); if (!g) return;
+  e.preventDefault(); const id = g.dataset.id; pick(id);
+  const again = svg.querySelector(`[data-id="${id}"]`); if (again) again.focus();
+});
+document.getElementById("panel").addEventListener("click", e => {
+  const b = e.target.closest("[data-go]"); if (b) pick(b.dataset.go);
+});
+
+renderSummary();
+render();
+</script>
+</body>
+</html>

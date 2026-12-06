@@ -1,0 +1,8 @@
+contract cc3dc20d5c410fddf1c05e75412a052551412261bdb69deada9065f69b7ca030
+witness 4658dfcb0922f06c73923d9f631f7ee3b1890e6ef530f8fca50e08b436fac5e1
+depth deep
+claim 0 measured domain 0..0 cases 1 all
+claim 1 measured domain 0..2000 cases 1000 sampled
+steps 0 measured domain 0..2000 cases 1000 sampled most 14006
+finishes proved by-construction
+touches nothing proved by-construction

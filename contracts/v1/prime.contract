@@ -1,0 +1,11 @@
+takes nat
+gives nat
+claim measured 0 = @. 0 0
+claim measured 0 = @. 1 0
+claim2 measured 300 = @. . + $1 2 + $0 2 0
+claim measured 100000 ? @. $0 1 = @. $0 1
+claim measured 0 = > * 1001 , 0 0 , + < $0 1 + > $0 @. < $0 168
+claim measured 0 = @. 99991 1
+claim measured 300 ? @. $0 1 = @. . $0 $0 0
+steps measured 100000 0 8000
+touches nothing
