@@ -1,0 +1,6 @@
+takes nat
+gives nat
+claim measured 0 = @. 0 0
+claim measured 2000 = @. + $0 1 $0
+steps measured 2000 16 16
+touches nothing
