@@ -4,7 +4,7 @@ In 1967, Morton Subotnick composed *Silver Apples of the Moon* on a Buchla synth
 
 A performer stands between a score and its sound, reading the notation and playing it back so others can hear it. For seventy years, programmers have played the dual role of performer and composer: every line of code was written for someone to read, play back in their head and trust only once it sounded right. It is time to stop being performers.
 
-Software is at the same point. Every programming language was written for the performer, and the performer has left the stage. The machine writes the code, the machine runs it, and what's left of the performer nods at a diff they didn't really read.
+Every programming language was written for the performer, and the performer has left the stage. The machine writes the code, the machine runs it, and what's left of the performer nods at a diff they didn't really read.
 
 We can keep writing sheet music for a musician who isn't coming, the way the first printed books cut their type to look like a scribe's hand. Or we can write for the medium itself.
 
