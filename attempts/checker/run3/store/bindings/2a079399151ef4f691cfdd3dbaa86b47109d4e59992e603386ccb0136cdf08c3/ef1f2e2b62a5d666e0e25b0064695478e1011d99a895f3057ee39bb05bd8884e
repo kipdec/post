@@ -1,0 +1,19 @@
+contract 2a079399151ef4f691cfdd3dbaa86b47109d4e59992e603386ccb0136cdf08c3
+witness ef1f2e2b62a5d666e0e25b0064695478e1011d99a895f3057ee39bb05bd8884e
+depth deep
+claim 0 measured domain 0..50 cases 51 all
+claim 1 measured domain 0..50 cases 51 all
+claim 2 measured domain 0..20 cases 441 all
+claim 3 measured domain 0..12 cases 169 all
+claim 4 measured domain 0..12 cases 169 all
+claim 5 measured domain 0..12 cases 169 all
+claim 6 measured domain 0..12 cases 169 all
+claim 7 measured domain 0..30 cases 31 all
+claim 8 measured domain 0..30 cases 31 all
+claim 9 measured domain 0..12 cases 169 all
+claim 10 measured domain 0..40 cases 41 all
+claim 11 measured domain 0..40 cases 41 all
+claim 12 measured domain 0..40 cases 41 all
+claim 13 measured domain 0..40 cases 41 all
+finishes proved by-construction
+touches nothing proved by-construction

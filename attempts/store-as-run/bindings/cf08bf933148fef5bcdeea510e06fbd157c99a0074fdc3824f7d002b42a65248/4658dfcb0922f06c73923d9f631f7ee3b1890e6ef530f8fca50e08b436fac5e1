@@ -1,0 +1,7 @@
+contract cf08bf933148fef5bcdeea510e06fbd157c99a0074fdc3824f7d002b42a65248
+witness 4658dfcb0922f06c73923d9f631f7ee3b1890e6ef530f8fca50e08b436fac5e1
+claim 0 measured inputs 0..0 runs 1
+claim 1 measured inputs 0..100 runs 101
+steps 0 measured inputs 0..200 runs 201 most 1406
+finishes proved by-construction
+touches nothing proved by-construction
