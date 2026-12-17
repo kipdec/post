@@ -1,4 +1,4 @@
-# POST: A Manifesto for Code Without Readers
+# POST: A Manifesto for Post-Programmer Code
 
 In 1967, Morton Subotnick composed *Silver Apples of the Moon* on a Buchla synthesizer. It was the first major electronic work commissioned for the record itself, and it could not be played live. There was no score to hand anyone and no performer to hand it to. It was music that had stopped assuming a performer.
 
