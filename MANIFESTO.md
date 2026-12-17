@@ -1,8 +1,8 @@
 # POST: A Manifesto for Post-Performer Code
 
-A performer is the person who stands between a score and its sound. They read the notation, hold it in their head and play it back, and only then does anyone hear what it means. For seventy years, programmers have played the dual role of performer and composer. Every line of code was written for someone to read, play back in their head and trust only once it sounded right. It is time to stop being performers.
-
 In 1967, Morton Subotnick composed *Silver Apples of the Moon* on a Buchla synthesizer. It was the first major electronic work commissioned for the record itself, and it could not be played live. There was no score to hand anyone and no performer to hand it to. It was music that had stopped assuming a performer.
+
+A performer stands between a score and its sound, reading the notation and playing it back so others can hear it. For seventy years, programmers have played the dual role of performer and composer: every line of code was written for someone to read, play back in their head and trust only once it sounded right. It is time to stop being performers.
 
 Software is at the same point. Every programming language was written for the performer, and the performer has left the stage. The machine writes the code, the machine runs it, and what's left of the performer nods at a diff they didn't really read.
 
