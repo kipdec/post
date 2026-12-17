@@ -17,7 +17,7 @@ We can keep writing sheet music for a musician who isn't coming, the way the fir
 7. Source code is the new assembly: an intermediate form, regenerated freely and never cherished.
 8. A language without a performer owes nothing to convention: no names, no sugar, no style, no taste. It owes everything to being decidable, total and explicit.
 9. Trust doesn't come from looking. It comes from proof, from observation, and from limits on what the code is allowed to do.
-10. We are not writing you out. We are moving you off the stage, to where you were always needed: the composer who decides what should exist, and the listener who judges whether it does.
+10. We are not writing performers out. We are moving you off the stage, to where you were always needed: the composer who decides what should exist, and the listener who judges whether it does.
 
 Don Buchla refused to put a piano keyboard on his synthesizer. He would not let the new machine pretend to be the old one. This is our punk rock, our West Coast synthesis: something done now because it never could have been done before.
 
