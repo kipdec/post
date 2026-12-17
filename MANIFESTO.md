@@ -12,7 +12,7 @@ We can keep writing sheet music for a musician who isn't coming, the way the fir
 2. Every programming language ever made has been a concession to the performer's memory. That concession has a cost, and we've been paying it for seventy years without noticing.
 3. Readability was never a virtue in itself. It was how the performer verified. We keep the verification and drop the performance.
 4. Correct code does not need to be read. Code that can't be shown correct can't be trusted by being read either.
-5. "You will know them by their fruit." The output is everything, and the output is everything the program does: every effect, every failure, every resource it touches.
+5. "Ye shall know them by their fruits." The output is everything, and the output is everything the program does: every effect, every failure, every resource it touches.
 6. You keep the what. The machine takes the how. The line between them is the only interface that matters.
 7. Source code is the new assembly: an intermediate form, regenerated freely and never cherished.
 8. A language without a performer owes nothing to convention: no names, no sugar, no style, no taste. It owes everything to being decidable, total and explicit.
